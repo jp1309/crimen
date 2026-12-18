@@ -86,7 +86,7 @@
         </div>
 
         <!-- Global Filters (Sticky) -->
-        <div class="glass-card mb-8 p-4 rounded-xl sticky top-20 z-40 bg-slate-900/90 backdrop-blur">
+        <div id="global-filters" class="glass-card mb-8 p-4 rounded-xl sticky top-20 z-40 bg-slate-900/90 backdrop-blur">
             <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
                 <!-- Columna 1: Rango de tiempo -->
                 <div class="flex flex-col gap-2">
@@ -232,16 +232,35 @@
                         <canvas id="chart-pyramid"></canvas>
                     </div>
                 </div>
-                <div class="glass-card p-6 rounded-2xl">
-                    <h3 class="text-lg font-semibold mb-4 text-purple-400">Top Territorios</h3>
-                    <div class="flex gap-2 mb-4">
-                        <button onclick="toggleGeoRank('province')"
-                            class="text-xs bg-slate-700 px-3 py-1 rounded hover:bg-slate-600">Por Provincia</button>
-                        <button onclick="toggleGeoRank('canton')"
-                            class="text-xs bg-slate-700 px-3 py-1 rounded hover:bg-slate-600">Por Cantón</button>
+                <div id="territories" class="glass-card min-w-0 p-4 sm:p-6 rounded-2xl order-first lg:order-last">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                        <h3 class="text-lg font-semibold text-purple-300">Ranking territorial</h3>
+                        <div class="rank-switch" role="group" aria-label="Territorio">
+                            <button onclick="toggleGeoRank('province')" aria-pressed="true">Por Provincia</button>
+                            <button onclick="toggleGeoRank('canton')" aria-pressed="false">Por Cantón</button>
+                        </div>
                     </div>
-                    <div class="relative h-96 w-full">
+                    <div id="rank-metric" hidden class="mb-4">
+                        <div class="rank-switch" role="group" aria-label="Orden del ranking cantonal">
+                            <button onclick="setRankRate(false)" aria-pressed="true">Homicidios</button>
+                            <button onclick="setRankRate(true)" aria-pressed="false">Tasa por 100 mil</button>
+                        </div>
+                    </div>
+                    <div id="rank-chart" class="relative h-96 w-full">
                         <canvas id="chart-ranking-geo"></canvas>
+                    </div>
+                    <div id="rank-rates" hidden>
+                        <p id="rank-status" role="status" class="text-sm text-slate-300 mb-3"></p>
+                        <table class="rate-table" hidden>
+                            <caption class="sr-only">Cantones ordenados por tasa de homicidios por cada 100.000 habitantes</caption>
+                            <thead><tr><th>#</th><th>Cantón</th><th>Casos</th><th>Población</th><th>Tasa por 100 mil</th></tr></thead>
+                            <tbody></tbody>
+                        </table>
+                        <p id="rank-method" hidden class="mt-4 text-sm text-slate-300">
+                            <span id="rank-period"></span> Edad y sexo solo filtran los casos.
+                            En cantones pequeños, pocos casos pueden elevar mucho la tasa.
+                            <a class="text-cyan-300 underline" href="https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/" target="_blank" rel="noopener">Población del INEC, revisión 2024</a>.
+                        </p>
                     </div>
                 </div>
             </div>

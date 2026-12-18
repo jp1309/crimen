@@ -54,6 +54,7 @@ Una falla de carga se muestra como alerta y deja el detalle técnico en la conso
 | `heatLayer` | Capa de calor activa |
 | `currentView` | Vista activa: `timeline`, `ranking`, `map` o `cantones` |
 | `geoRankMode` | Nivel del ranking territorial: provincia o cantón |
+| `rankRate` | Alterna conteo y tasa cuando se seleccionan cantones |
 
 El estado no se persiste en URL ni almacenamiento local; recargar la página restablece los filtros.
 
@@ -93,6 +94,8 @@ El periodo predeterminado comienza en enero del año anterior y termina en el ú
 - Si hay datos continentales, el encuadre inicial prioriza el continente. Los botones de región cambian el encuadre sin modificar los totales.
 
 ### Tasa por 100 mil habitantes
+
+En Ranking y Detalle → Por Cantón → Tasa por 100 mil, la tabla muestra hasta 15 cantones con casos y población válida. Agrupa por código cantonal y ordena por la tasa sin redondear, luego por casos y código. La población se redondea solo para mostrarla. El ranking y el mapa comparten `loadPopulation`, `populationForPeriod` y `cantonMetric`.
 
 La vista cantonal divide los homicidios filtrados entre la población total del cantón y multiplica por 100.000. La tasa es acumulada para el período seleccionado, sin anualizar. Si el intervalo cruza años, se usa la media de las poblaciones anuales ponderada por los meses incluidos en cada año, hasta el último mes con datos nacionales. Los filtros por sexo y edad afectan solo al numerador. Una tasa para un mes no es comparable directamente con una anual.
 

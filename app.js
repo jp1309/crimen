@@ -9,6 +9,8 @@ let populationSource = null;
 let mapRevision = 0;
 let currentView = 'timeline';
 let geoRankMode = 'province'; // province, canton
+let rankRate = false;
+let rankRevision = 0;
 
 // Configuration
 const DATA_URL = 'homicidios_clean.csv';
@@ -71,7 +73,12 @@ function switchView(viewId) {
 
 function toggleGeoRank(mode) {
     geoRankMode = mode;
-    updateDashboard(); // Refreshes the ranking chart
+    renderGeoRanking(getFilteredData());
+}
+
+function setRankRate(enabled) {
+    rankRate = enabled;
+    renderGeoRanking(getFilteredData());
 }
 
 // --------------------------------------------------------
@@ -708,7 +715,72 @@ function renderDemographics(data) {
     }, 50);
 }
 
+async function renderRateRanking(data, revision) {
+    const table = document.querySelector('.rate-table');
+    const status = document.getElementById('rank-status');
+    const method = document.getElementById('rank-method');
+    table.hidden = method.hidden = true;
+    status.textContent = data.length ? 'Cargando población cantonal…' : 'Sin registros para estos filtros.';
+    if (!data.length) return;
+    try {
+        const source = await loadPopulation();
+        if (revision !== rankRevision || currentView !== 'ranking') return;
+        const {residents, period, note} = populationForPeriod(source);
+        document.getElementById('rank-period').textContent = note;
+        const counts = getCounts(data, 'codigo_canton');
+        const territories = new Map(data.map(row => [row.codigo_canton, row]));
+        const rows = [];
+        for (const [code, row] of territories) {
+            const metric = cantonMetric(counts[code], residents(code));
+            if (metric.value !== null) rows.push({...metric, code, name: row.canton, province: row.provincia});
+        }
+        rows.sort((a, b) => b.value - a.value || b.total - a.total || a.code - b.code);
+        const top = rows.slice(0, 15);
+        const missing = territories.size - rows.length;
+        status.textContent = top.length
+            ? `Tasa acumulada · ${period} · ${top.length} de ${rows.length} cantones con casos`
+            : 'No hay población disponible para calcular las tasas.';
+        if (missing) status.textContent += ` Sin población válida: ${missing}.`;
+        const body = table.tBodies[0];
+        body.replaceChildren();
+        top.forEach(({total, base, value, name, province}, index) => {
+            const row = body.insertRow();
+            row.insertCell().textContent = index + 1;
+            const place = row.insertCell();
+            place.textContent = titleCase(name);
+            const detail = document.createElement('small');
+            detail.textContent = titleCase(province);
+            place.append(detail);
+            row.insertCell().textContent = formatCount(total);
+            row.insertCell().textContent = formatCount(Math.round(base));
+            const cell = row.insertCell();
+            cell.textContent = formatRate(value);
+            cell.style.setProperty('--bar', (100 * value / top[0].value) + '%');
+        });
+        table.hidden = method.hidden = !top.length;
+    } catch (error) {
+        if (revision !== rankRevision) return;
+        console.error('Error rendering rate ranking:', error);
+        status.textContent = 'No se pudo calcular la tasa. Selecciona de nuevo la opción para reintentar.';
+    }
+}
+
 function renderGeoRanking(data) {
+    const revision = ++rankRevision;
+    const cantonal = geoRankMode === 'canton';
+    const showRate = cantonal && rankRate;
+    document.querySelectorAll('#territories .rank-switch').forEach((group, index) => {
+        const second = index === 0 ? cantonal : rankRate;
+        group.children[0].setAttribute('aria-pressed', !second);
+        group.children[1].setAttribute('aria-pressed', second);
+    });
+    document.getElementById('rank-metric').hidden = !cantonal;
+    document.getElementById('rank-chart').hidden = showRate;
+    document.getElementById('rank-rates').hidden = !showRate;
+    if (showRate) {
+        destroyChart('geoRank');
+        return renderRateRanking(data, revision);
+    }
     const ctx = document.getElementById('chart-ranking-geo').getContext('2d');
     const field = geoRankMode === 'province' ? 'provincia' : 'canton';
 
@@ -868,10 +940,10 @@ function populationForPeriod(source) {
     const date = m => `${String(m % 12 + 1).padStart(2, '0')}/${Math.floor(m / 12)}`;
     const period = start === end ? date(start) : date(start) + ' – ' + date(end);
     const basis = weights.size > 1 ? 'población media ponderada por meses' : 'población total del cantón';
-    document.getElementById('rate-period').textContent = weights.size
+    const note = weights.size
         ? `Tasa acumulada de ${period}, sin anualizar. Se divide el conteo por la ${basis} y se multiplica por 100.000.`
         : 'No hay datos publicados para este período.';
-    return code => {
+    const residents = code => {
         let sum = 0;
         for (const [year, months] of weights) {
             const residents = source.population[code]?.[year - source.firstYear];
@@ -880,20 +952,33 @@ function populationForPeriod(source) {
         }
         return weights.size ? sum / (end - start + 1) : null;
     };
+    return {residents, period, note};
+}
+
+function loadPopulation() {
+    if (!populationSource) populationSource = loadMapData('poblacion_cantonal.json').catch(error => {
+        populationSource = null;
+        throw error;
+    });
+    return populationSource;
+}
+
+function cantonMetric(total, base) {
+    return {total, base, value: base ? total * 100000 / base : null};
 }
 
 function drawCantons(shapes, data, population) {
     const counts = getCounts(data, 'codigo_canton');
-    const residents = population && populationForPeriod(population);
+    const basis = population && populationForPeriod(population);
+    if (basis) document.getElementById('rate-period').textContent = basis.note;
     const bands = population ? rateBands : countBands;
     const metrics = new Map();
     let unavailable = false;
     for (const {properties: {code}} of shapes.features) {
         const total = counts[code] || 0;
-        const base = residents?.(code);
-        const value = !population ? total : base ? total * 100000 / base : null;
-        if (value === null) unavailable = true;
-        metrics.set(code, {total, base, value});
+        const metric = population ? cantonMetric(total, basis.residents(code)) : {total, value: total};
+        if (metric.value === null) unavailable = true;
+        metrics.set(code, metric);
     }
     let represented = 0;
     const activeBounds = L.latLngBounds();
@@ -964,12 +1049,8 @@ async function renderMap(data) {
             cantonShapes = null;
             throw error;
         });
-        if (rate && !populationSource) populationSource = loadMapData('poblacion_cantonal.json').catch(error => {
-            populationSource = null;
-            throw error;
-        });
         try {
-            const [shapes, population] = await Promise.all([cantonShapes, rate ? populationSource : null]);
+            const [shapes, population] = await Promise.all([cantonShapes, rate ? loadPopulation() : null]);
             if (revision === mapRevision && currentView === 'cantones') drawCantons(shapes, data, population);
         } catch (error) {
             if (revision !== mapRevision || currentView !== 'cantones') return;
