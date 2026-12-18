@@ -141,6 +141,12 @@ function setup(){
     $('a').onchange=$('b').onchange=compare;
     $('mainland').onclick=()=>map.fitBounds([[-5.1,-81.2],[1.6,-75.1]]);
     $('islands').onclick=()=>map.fitBounds([[-1.6,-92.1],[1.8,-89]]);
+    $('heatOpacity').oninput=()=>{
+        const value=$('heatOpacity').valueAsNumber;
+        $('map').style.setProperty('--heat-opacity',value/100);
+        $('heatValue').value=value+' %';
+    };
+    $('heatOpacity').oninput();
     $('export').onclick=excel;
     document.addEventListener('click',e=>{
         const id=e.target.dataset.png;
@@ -363,6 +369,7 @@ function compare(){
 
 function clearLayers(){
     map.closePopup();
+    $('heatPoints').onchange=null;
     layers?.clearLayers();
 }
 function maps(){
@@ -375,6 +382,7 @@ function maps(){
     }
     map.invalidateSize();clearLayers();
     const heat=mapMode==='heat', rate=mapMode==='rate';
+    $('heatControls').hidden=!heat;
     const note=$('mapNote'), legend=$('legend');
     note.className='';legend.replaceChildren();
     const bounds=L.latLngBounds();
@@ -384,13 +392,29 @@ function maps(){
         note.className=missing?'warning':'';
         note.textContent=current.length?(missing?'Cobertura parcial · ':'')+fmt(valid.length)+' de '+fmt(current.length)+' con coordenadas ('+pct(valid.length*100/current.length)+'). '+fmt(missing)+' sin ubicación precisa. Los mapas cantonales incluyen estos casos.':'Sin puntos para estos filtros.';
         const coords=valid.map(r=>[+r.coordenada_y,+r.coordenada_x]);
-        if(coords.length&&L.heatLayer)L.heatLayer(coords,{radius:18,blur:20,maxZoom:10}).addTo(layers);
+        if(coords.length&&L.heatLayer)L.heatLayer(coords,{
+            radius:15,blur:18,maxZoom:10,
+            gradient:{0.2:'#539ac0',0.45:'#48b9a2',0.65:'#f4cf64',0.85:'#ef8338',1:'#c73028'}
+        }).addTo(layers);
         else if(coords.length)note.textContent+=' Calor no disponible. Se muestran puntos.';
-        valid.forEach((r,i)=>{
-            if(onlyIslands||coords[i][1]>-85)bounds.extend(coords[i]);
-            L.circleMarker(coords[i],{radius:3,weight:1,color:'#8b3025',fillOpacity:.6}).bindPopup(()=>
-                '<strong>'+esc(r.canton)+'</strong><br>'+esc(r.fecha_infraccion)+' · '+esc(r.hour?r.hora_infraccion.slice(0,5):'Sin hora')+'<br>'+esc(pretty(r.arma))+' · '+esc(pretty(r.sexo))+' · '+(r.edad?esc(+r.edad)+' años':'Sin edad')).addTo(layers);
-        });
+        coords.forEach(coord=>{if(onlyIslands||coord[1]>-85)bounds.extend(coord)});
+        $('heatOpacity').disabled=!L.heatLayer||!coords.length;
+        const toggle=$('heatPoints');
+        toggle.disabled=!L.heatLayer||!coords.length;
+        if(!L.heatLayer)toggle.checked=true;
+        let markers;
+        toggle.onchange=()=>{
+            if(!toggle.checked){
+                if(markers)layers.removeLayer(markers);
+                return;
+            }
+            if(!markers)markers=L.layerGroup(valid.map((r,i)=>
+                L.circleMarker(coords[i],{radius:3,weight:1,color:'#783229',opacity:.65,fillOpacity:.35}).bindPopup(()=>
+                    '<strong>'+esc(r.canton)+'</strong><br>'+esc(r.fecha_infraccion)+' · '+esc(r.hour?r.hora_infraccion.slice(0,5):'Sin hora')+'<br>'+esc(pretty(r.arma))+' · '+esc(pretty(r.sexo))+' · '+(r.edad?esc(+r.edad)+' años':'Sin edad'))
+            ));
+            layers.addLayer(markers);
+        };
+        toggle.onchange();
     }else{
         const byCode=new Map(territoryRows('canton').map(r=>[r.codes[0],r]));
         const breaks=rate?[0,Number.MIN_VALUE,5,10,25,50]:[0,1,5,20,50,100];

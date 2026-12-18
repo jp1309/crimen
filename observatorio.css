@@ -54,6 +54,12 @@ th:nth-child(2),td:nth-child(2){text-align:left;overflow-wrap:anywhere}
 td small{display:block;margin:0}
 tr:hover{background:#f3f8f6}
 #map{height:65vh;min-height:340px;isolation:isolate;border-radius:10px;background:#dfebe9}
+#map .leaflet-heatmap-layer{opacity:var(--heat-opacity,.4);pointer-events:none}
+#heatControls{margin:0 0 14px;font-size:14px;accent-color:var(--green)}
+#heatControls label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#heatOpacity{padding:0;width:clamp(90px,27vw,240px);cursor:pointer}
+#heatValue{min-width:48px;color:var(--green);font-weight:600}
+#heatPoints{width:17px;height:17px;margin:0}
 #legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:middle}
 details{border-top:1px solid var(--rule);padding:14px 0}
 summary{font-weight:600}
