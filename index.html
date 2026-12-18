@@ -1,323 +1,70 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard de Homicidios - Ecuador</title>
-
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
-
-    <!-- Libraries -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <!-- Leaflet.heat 0.2.0 exposes L.heatLayer for the classic Leaflet script above. -->
-    <script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-
-    <!-- Custom CSS -->
-    <link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Homicidios en Ecuador · Observatorio de Seguridad</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="observatorio.css?v=2">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script defer src="observatorio.js?v=2"></script>
 </head>
-
-<body class="bg-slate-900 text-white font-['Outfit']">
-
-    <!-- Navbar -->
-    <nav class="glass-effect border-b border-white/10 sticky top-0 z-50">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex items-center justify-between h-16">
-                <div class="flex items-center gap-3">
-                    <div class="w-2 h-8 bg-cyan-500 rounded-full"></div>
-                    <span class="text-xl font-bold tracking-tight">Observatorio de Seguridad <span
-                            class="text-white/50 font-light">| Ecuador</span></span>
-                </div>
-                <div class="text-sm text-cyan-400 font-medium cursor-pointer hover:text-cyan-300 transition"
-                    onclick="resetFilters()">
-                    Limpiar Filtros
-                </div>
-            </div>
-        </div>
-    </nav>
-
-    <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-        <!-- Navigation Tabs -->
-        <!-- Navigation Tabs -->
-        <div class="flex flex-wrap gap-2 mb-4 justify-center">
-            <button onclick="switchView('timeline')" id="btn-timeline"
-                class="view-btn active-tab px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 border border-white/10 hover:bg-slate-700 transition flex items-center gap-2">
-                <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"></path>
-                </svg>
-                Serie Histórica
-            </button>
-            <button onclick="switchView('ranking')" id="btn-ranking"
-                class="view-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 border border-white/10 hover:bg-slate-700 transition flex items-center gap-2">
-                <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z">
-                    </path>
-                </svg>
-                Ranking y Detalle
-            </button>
-            <button onclick="switchView('map')" id="btn-map"
-                class="view-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 border border-white/10 hover:bg-slate-700 transition flex items-center gap-2">
-                <svg class="w-4 h-4 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                        d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0121 18.382V7.618a1 1 0 01-.553-.894L15 7m0 13V7">
-                    </path>
-                </svg>
-                Mapa de Calor
-            </button>
-            <button onclick="switchView('cantones')" id="btn-cantones"
-                class="view-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 border border-white/10 hover:bg-slate-700 transition flex items-center gap-2">
-                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10"/>
-                </svg>
-                Mapa por Cantones
-            </button>
-        </div>
-
-        <!-- Global Filters (Sticky) -->
-        <div id="global-filters" class="glass-card mb-8 p-4 rounded-xl sticky top-20 z-40 bg-slate-900/90 backdrop-blur">
-            <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
-                <!-- Columna 1: Rango de tiempo -->
-                <div class="flex flex-col gap-2">
-                    <div>
-                        <label class="block text-[10px] uppercase text-gray-400 font-bold">Desde</label>
-                        <div class="flex gap-1">
-                            <select id="filter-month-from"
-                                class="w-1/2 bg-slate-800 border-none rounded-lg text-xs px-1 py-1 focus:ring-1 focus:ring-cyan-500">
-                                <option value="1">Ene</option>
-                                <option value="2">Feb</option>
-                                <option value="3">Mar</option>
-                                <option value="4">Abr</option>
-                                <option value="5">May</option>
-                                <option value="6">Jun</option>
-                                <option value="7">Jul</option>
-                                <option value="8">Ago</option>
-                                <option value="9">Sep</option>
-                                <option value="10">Oct</option>
-                                <option value="11">Nov</option>
-                                <option value="12">Dic</option>
-                            </select>
-                            <select id="filter-year-from"
-                                class="w-1/2 bg-slate-800 border-none rounded-lg text-xs px-1 py-1 focus:ring-1 focus:ring-cyan-500">
-                            </select>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="block text-[10px] uppercase text-gray-400 font-bold">Hasta</label>
-                        <div class="flex gap-1">
-                            <select id="filter-month-to"
-                                class="w-1/2 bg-slate-800 border-none rounded-lg text-xs px-1 py-1 focus:ring-1 focus:ring-cyan-500">
-                                <option value="1">Ene</option>
-                                <option value="2">Feb</option>
-                                <option value="3">Mar</option>
-                                <option value="4">Abr</option>
-                                <option value="5">May</option>
-                                <option value="6">Jun</option>
-                                <option value="7">Jul</option>
-                                <option value="8">Ago</option>
-                                <option value="9">Sep</option>
-                                <option value="10">Oct</option>
-                                <option value="11">Nov</option>
-                                <option value="12">Dic</option>
-                            </select>
-                            <select id="filter-year-to"
-                                class="w-1/2 bg-slate-800 border-none rounded-lg text-xs px-1 py-1 focus:ring-1 focus:ring-cyan-500">
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Columna 2: Provincia -->
-                <div>
-                    <label class="block text-[10px] uppercase text-gray-400 mb-1 font-bold">Provincia</label>
-                    <select id="filter-province" multiple
-                        class="w-full bg-slate-800 border-none rounded-lg text-xs px-2 py-1 focus:ring-1 focus:ring-cyan-500"
-                        style="height: 75px;"> <!-- Altura ajustada a la pila de tiempo -->
-                        <option value="all" selected>Todas</option>
-                    </select>
-                </div>
-
-                <!-- Columna 3: Cantón -->
-                <div>
-                    <label class="block text-[10px] uppercase text-gray-400 mb-1 font-bold">Cantón</label>
-                    <select id="filter-canton" multiple
-                        class="w-full bg-slate-800 border-none rounded-lg text-xs px-2 py-1 focus:ring-1 focus:ring-cyan-500"
-                        style="height: 75px;">
-                        <option value="all" selected>Todos</option>
-                    </select>
-                </div>
-
-                <!-- Columna 4: Edad (Nuevo) -->
-                <div>
-                    <label class="block text-[10px] uppercase text-gray-400 mb-1 font-bold">Edad</label>
-                    <select id="filter-age" multiple
-                        class="w-full bg-slate-800 border-none rounded-lg text-xs px-2 py-1 focus:ring-1 focus:ring-cyan-500"
-                        style="height: 75px;">
-                        <option value="all" selected>Todas</option>
-                        <option value="Niño">Niño (0-11 años)</option>
-                        <option value="Adolescente">Adolescente (12-17 años)</option>
-                        <option value="Joven">Joven (18-29 años)</option>
-                        <option value="Adulto">Adulto (30-49 años)</option>
-                        <option value="Adulto Mayor">Adulto Mayor (50-64 años)</option>
-                        <option value="Anciano">Anciano (65+ años)</option>
-                        <option value="DESCONOCIDO">Desconocido</option>
-                    </select>
-                </div>
-
-                <!-- Columna 5: Sexo (Nuevo) -->
-                <div>
-                    <label class="block text-[10px] uppercase text-gray-400 mb-1 font-bold">Sexo</label>
-                    <select id="filter-sex" multiple
-                        class="w-full bg-slate-800 border-none rounded-lg text-xs px-2 py-1 focus:ring-1 focus:ring-cyan-500"
-                        style="height: 75px;">
-                        <option value="all" selected>Todos</option>
-                        <option value="HOMBRE">Hombre</option>
-                        <option value="MUJER">Mujer</option>
-                        <option value="DESCONOCIDO">Desconocido</option>
-                    </select>
-                </div>
-
-                <!-- Columna 6: KPI Total -->
-                <div class="flex items-end">
-                    <div id="kpi-mini-total"
-                        class="w-full bg-cyan-900/30 border border-cyan-500/30 rounded-lg px-3 py-1 flex flex-col justify-center h-[75px]">
-                        <span class="text-[10px] text-cyan-300 uppercase tracking-wider mb-1">Total Casos</span>
-                        <span class="text-2xl font-bold text-white leading-none" id="indicator-total">0</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- VIEW 1: TIMELINE -->
-        <section id="view-timeline" class="view-section animate-fade-in-up">
-            <div class="glass-card p-6 rounded-2xl mb-6">
-                <h3 class="text-lg font-semibold mb-4 text-cyan-400">Evolución Histórica</h3>
-                <div class="relative h-96 w-full">
-                    <canvas id="chart-timeline"></canvas>
-                </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div class="glass-card p-6 rounded-2xl">
-                    <h3 class="text-sm font-semibold mb-4 text-gray-300">Medio Utilizado (Tipo de Arma)</h3>
-                    <div class="relative h-64 w-full">
-                        <canvas id="chart-weapon"></canvas>
-                    </div>
-                </div>
-                <div class="glass-card p-6 rounded-2xl">
-                    <h3 class="text-sm font-semibold mb-4 text-gray-300">Distribución por Hora</h3>
-                    <div class="relative h-64 w-full">
-                        <canvas id="chart-hour"></canvas>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- VIEW 2: RANKING -->
-        <section id="view-ranking" class="view-section hidden animate-fade-in-up">
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                <div class="glass-card p-6 rounded-2xl">
-                    <h3 class="text-lg font-semibold mb-4 text-purple-400">Pirámide de Víctimas</h3>
-                    <div class="relative h-96 w-full">
-                        <canvas id="chart-pyramid"></canvas>
-                    </div>
-                </div>
-                <div id="territories" class="glass-card min-w-0 p-4 sm:p-6 rounded-2xl order-first lg:order-last">
-                    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-                        <h3 class="text-lg font-semibold text-purple-300">Ranking territorial</h3>
-                        <div class="rank-switch" role="group" aria-label="Territorio">
-                            <button onclick="toggleGeoRank('province')" aria-pressed="true">Por Provincia</button>
-                            <button onclick="toggleGeoRank('canton')" aria-pressed="false">Por Cantón</button>
-                        </div>
-                    </div>
-                    <div id="rank-metric" hidden class="mb-4">
-                        <div class="rank-switch" role="group" aria-label="Orden del ranking cantonal">
-                            <button onclick="setRankRate(false)" aria-pressed="true">Homicidios</button>
-                            <button onclick="setRankRate(true)" aria-pressed="false">Tasa por 100 mil</button>
-                        </div>
-                    </div>
-                    <div id="rank-chart" class="relative h-96 w-full">
-                        <canvas id="chart-ranking-geo"></canvas>
-                    </div>
-                    <div id="rank-rates" hidden>
-                        <p id="rank-status" role="status" class="text-sm text-slate-300 mb-3"></p>
-                        <table class="rate-table" hidden>
-                            <caption class="sr-only">Cantones ordenados por tasa de homicidios por cada 100.000 habitantes</caption>
-                            <thead><tr><th>#</th><th>Cantón</th><th>Casos</th><th>Población</th><th>Tasa por 100 mil</th></tr></thead>
-                            <tbody></tbody>
-                        </table>
-                        <p id="rank-method" hidden class="mt-4 text-sm text-slate-300">
-                            <span id="rank-period"></span> Edad y sexo solo filtran los casos.
-                            En cantones pequeños, pocos casos pueden elevar mucho la tasa.
-                            <a class="text-cyan-300 underline" href="https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/" target="_blank" rel="noopener">Población del INEC, revisión 2024</a>.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- VIEW 3: MAP -->
-        <section id="view-map" class="view-section hidden animate-fade-in-up">
-            <div class="glass-card p-4 rounded-xl mb-3 text-sm">
-                <div class="flex flex-wrap items-center justify-between gap-3">
-                    <p id="map-status" role="status"></p>
-                    <button id="show-cantons" hidden onclick="switchView('cantones')"
-                        class="rounded-lg px-3 py-2 bg-cyan-400/10 text-cyan-300 hover:bg-cyan-400/20">Ver por cantones →</button>
-                </div>
-                <div id="canton-controls" hidden>
-                    <div class="flex flex-wrap items-center gap-3 mt-3">
-                        <fieldset class="flex flex-wrap gap-1 rounded-xl bg-slate-950 p-1" onchange="updateDashboard()">
-                            <legend class="sr-only">Indicador por cantón</legend>
-                            <label class="cursor-pointer">
-                                <input class="sr-only peer" type="radio" name="metric" value="count" checked>
-                                <span class="block rounded-lg px-3 py-2 peer-checked:bg-cyan-900 peer-checked:text-cyan-100 peer-focus-visible:ring">Homicidios</span>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input class="sr-only peer" id="canton-rate" type="radio" name="metric" value="rate">
-                                <span class="block rounded-lg px-3 py-2 peer-checked:bg-cyan-900 peer-checked:text-cyan-100 peer-focus-visible:ring">Tasa por 100 mil</span>
-                            </label>
-                        </fieldset>
-                        <button onclick="switchView('map')" class="rounded-lg px-3 py-2 bg-cyan-400/10 text-cyan-300 hover:bg-cyan-400/20">Ver mapa de calor →</button>
-                    </div>
-                    <div class="flex flex-wrap items-center gap-3 mt-3">
-                        <span id="legend-title" class="text-slate-300"></span>
-                        <div id="canton-legend" class="flex flex-wrap gap-3"></div>
-                        <div class="flex gap-3 text-cyan-300 md:ml-auto">
-                            <button onclick="focusRegion(false)">Continente</button>
-                            <button onclick="focusRegion(true)">Galápagos</button>
-                        </div>
-                    </div>
-                    <p id="rate-note" hidden class="mt-2 text-sm text-slate-300">
-                        <span id="rate-period"></span> Los filtros de edad y sexo solo afectan al conteo.
-                        <a class="text-cyan-300 underline" href="https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/" target="_blank" rel="noopener">Población del INEC, revisión 2024</a>.
-                    </p>
-                    <p class="mt-2 text-xs text-slate-400">Toca un cantón para consultar el detalle. Límites de 2024 (OCHA).</p>
-                </div>
-            </div>
-            <div class="glass-card p-0 rounded-2xl overflow-hidden relative isolate h-[70vh] border border-white/10">
-                <div id="map" class="w-full h-full bg-slate-900"></div>
-            </div>
-        </section>
-
-    </main>
-
-    <footer class="border-t border-white/5 mt-12 py-8 text-center text-sm text-gray-500">
-        <p>Datos procesados a partir de fuentes oficiales del Ministerio del Interior</p>
-        <p class="mt-2 text-xs opacity-50">Desarrollado con 🧠 para el Ecuador</p>
-    </footer>
-
-    <!-- Logic -->
-    <script src="app.js"></script>
-</body>
-
-</html>
+<body>
+<header><div class="row wrap"><b>ECUADOR <i>/</i> OBSERVATORIO DE SEGURIDAD</b><a href="anterior.html">Versión anterior ↗</a></div></header>
+<main class="wrap">
+<div class="row hero"><div><h1>Homicidios en Ecuador</h1><p id="cut" role="status">Cargando los datos del Ministerio del Interior…</p></div>
+<div class="group"><button id="reset" disabled>Restablecer</button><button id="export" disabled>↓ Excel</button><button class="primary" id="filters" disabled>Filtros</button></div></div>
+<div id="ready" hidden>
+<div class="period row"><div class="group">
+<label>Desde <input type="month" id="from"></label><label>Hasta <input type="month" id="to"></label>
+</div><div class="group presets"><button data-range="year">Año en curso</button><button data-range="12">12 meses</button><button data-range="1">Último mes</button><button data-range="all">Histórico</button></div>
+</div>
+<div id="selection" aria-live="polite"></div>
+<nav aria-label="Análisis">
+<button data-page="home">Resumen</button><button data-page="profile">Víctimas<span> y hechos</span></button><button data-page="geo">Ranking</button><button data-page="compare">Comparar</button><button data-page="maps">Mapas</button>
+</nav>
+<div id="notice" role="status"></div>
+<div id="stats"></div>
+<section id="home">
+<div class="grid lead">
+<article><div class="row"><h2>Comparación mensual</h2><button data-png="monthly">↓ PNG</button></div>
+<p id="comparison"></p><div class="plot"><canvas id="monthly"></canvas></div><p id="monthInfo"></p></article>
+<article><div class="row"><h2>Primeros 5 cantones</h2><div class="switch" id="topMode"></div></div><p id="unit"></p><div id="leaders"></div>
+<button class="link" id="full">Ver ranking completo →</button></article>
+</div>
+<div class="grid lead">
+<article><div class="row"><h2>Tendencia de 12 meses</h2><button data-png="rolling">↓ PNG</button></div><p>Suma móvil de cada mes y los 11 anteriores, incluidos los meses previos al intervalo.</p><div class="plot"><canvas id="rolling"></canvas></div><p id="rollInfo"></p></article>
+<article><div class="row"><h2>Alertas de aumento</h2><select id="alertLevel" aria-label="Territorio de alertas"><option value="province">Provincias</option><option value="canton">Cantones</option></select></div>
+<p id="alertNote"></p><div id="alerts"></div></article></div>
+</section>
+<section id="profile" hidden><div class="grid" id="profiles"></div></section>
+<section id="geo" hidden>
+<article><div class="row"><h2>Ranking territorial</h2><div class="switch" id="level"></div></div>
+<div class="row toolbar"><input type="search" id="search" placeholder="Buscar territorio" aria-label="Buscar territorio"><div class="switch" id="rankMode"></div><button data-png="rankPlot">↓ PNG</button></div>
+<p id="rankNote"></p><div class="plot tall"><canvas id="rankPlot"></canvas></div>
+<p>Selecciona un encabezado para ordenar. El cambio compara casos con el mismo período del año anterior. La tasa es acumulada por 100.000 habitantes. En poblaciones pequeñas, pocos casos pueden producir tasas altas.</p>
+<div id="ranking"></div></article></section>
+<section id="compare" hidden>
+<article><div class="row"><h2>Comparación territorial</h2><div class="switch" id="compareLevel"></div></div>
+<div class="row toolbar"><div class="group"><label>A <select id="a"></select></label><label>B <select id="b"></select></label></div><div class="switch" id="compareMode"></div><button data-png="comparisonPlot">↓ PNG</button></div>
+<p>Se comparan dos territorios dentro de los filtros activos. Quita los filtros geográficos para elegir entre todos los territorios.</p>
+<div id="duo"></div><div class="plot"><canvas id="comparisonPlot"></canvas></div></article>
+</section>
+<section id="maps" hidden><article>
+<div class="row"><h2>Distribución territorial</h2><div class="switch" id="mapMode"></div></div>
+<div id="mapNote" role="status"></div><div class="row toolbar"><div id="legend"></div><div class="group"><button id="mainland">Continente</button><button id="islands">Galápagos</button></div></div>
+<div id="map"></div><p>Límites cantonales de 2024 (OCHA) para todos los años. Selecciona un cantón o punto para ver el detalle. El calor depende del nivel de zoom.</p>
+</article></section>
+<details id="method"><summary>Fuentes, metodología y límites de los datos</summary>
+<p>Los registros de <a href="https://www.datosabiertos.gob.ec/dataset/homicidios-intencionales">homicidios intencionales del Ministerio del Interior</a> pueden revisarse. La fecha corresponde al hecho. Los valores sin dato se conservan. Sexo y género son variables distintas en el archivo.</p>
+<p>Tasa acumulada = casos filtrados × 100.000 / población total del territorio. Para varios años se utiliza la población media ponderada por los meses incluidos. Los filtros demográficos y del hecho solo modifican el numerador. Compara intervalos de igual duración. Se usan las <a href="https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/">proyecciones del INEC, revisión 2024</a>. Las cifras provinciales y nacionales suman los cantones correspondientes.</p>
+<p>La variación compara el período completo con las mismas fechas un año antes. Los intervalos de más de 12 meses se solapan. Los avisos de aumento son descriptivos. El mapa de calor requiere coordenadas válidas. Las demás vistas incluyen también los casos sin coordenadas.</p>
+</details>
+</div></main>
+<footer class="wrap row"><span>Ministerio del Interior · INEC · Ecuador</span><a href="homicidios_clean.csv" download>Descargar CSV completo</a></footer>
+<dialog id="drawer"><form id="fields"><div class="row"><h2>Filtros de análisis</h2><button type="button" id="close">Cerrar ×</button></div><p>Puedes elegir varios valores por variable. Sin selección se incluyen todos.</p>
+<div id="facets"></div><div class="row actions"><button type="reset">Limpiar selección</button><button class="primary">Aplicar filtros</button></div></form></dialog>
+</body></html>

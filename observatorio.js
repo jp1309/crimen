@@ -13,8 +13,14 @@ const range = (a,b) => Array.from({length:b-a+1},(_,i)=>i+a);
 const days=['Lunes','Martes','Miercoles','Jueves','Viernes','Sabado','Domingo'];
 const ages=['Niño','Adolescente','Joven','Adulto','Adulto Mayor','Anciano',''];
 const ageLabels=['0–11','12–17','18–29','30–49','50–64','65 y más','Sin dato'];
+const fiveYears=[...range(0,18).map(n=>5*n+'–'+(5*n+4)),'95 y más','Sin dato'];
+function ageBand(value){
+    const age=Number(value);
+    if(!String(value??'').trim() || !Number.isFinite(age) || age<0)return 'Sin dato';
+    return fiveYears[Math.min(19,Math.floor(age/5))];
+}
 const hours=range(0,23).map(h=>String(h).padStart(2,'0'));
-const labels={province:'Provincia',canton:'Cantón',rango_edad:'Grupo de edad',edad:'Edad en años',sexo:'Sexo',genero:'Género',arma:'Arma',tipo_arma:'Tipo de arma',hour:'Hora del día',dia_semana:'Día de la semana',tipo_muerte:'Tipo de muerte',area_hecho:'Área',lugar:'Lugar',presunta_motivacion:'Presunta motivación',nacionalidad:'Nacionalidad',etnia:'Etnia',estado_civil:'Estado civil',instruccion:'Instrucción',zona:'Zona',distrito:'Distrito'};
+const labels={province:'Provincia',canton:'Cantón',ageBand:'Edad en grupos de 5 años',rango_edad:'Grupo de edad original',edad:'Edad en años',sexo:'Sexo',genero:'Género',arma:'Arma',tipo_arma:'Tipo de arma',hour:'Hora del día',dia_semana:'Día de la semana',tipo_muerte:'Tipo de muerte',area_hecho:'Área',lugar:'Lugar',presunta_motivacion:'Presunta motivación',nacionalidad:'Nacionalidad',etnia:'Etnia',estado_civil:'Estado civil',instruccion:'Instrucción',zona:'Zona',distrito:'Distrito'};
 const charts={}, colors=['#097b70','#d18643','#6487a4','#9271a0'];
 let raw, columns, shapes, pop, first, last, start, end, matching, current, prior, period, eligible;
 let page='home', filters={}, level='canton', metric='cases', sortKey='cases', ascending=false;
@@ -22,6 +28,7 @@ let compareLevel='province', compareMode='cases', mapMode='cases', map, layers;
 const territories=[];
 const point = r => r.coordenada_x!=='' && r.coordenada_y!=='' && Math.abs(+r.coordenada_y)<=90 && Math.abs(+r.coordenada_x)<=180 && (+r.coordenada_y!==0 || +r.coordenada_x!==0);
 function display(key,v){
+    if(key==='ageBand') return v;
     if(key==='rango_edad') return ageLabels[ages.indexOf(v)] || pretty(v);
     if(key==='edad') return v ? String(+v) : 'Sin dato';
     if(key==='hour') return v ? v+':00' : 'Sin dato';
@@ -49,6 +56,7 @@ async function init(){
     columns=result.meta.fields;
     raw=result.data.map(r=>{
         const t=codes.get(+r.codigo_canton);
+        r.ageBand=ageBand(r.edad);
         return Object.assign(r,{sourceCanton:r.canton,m:+r.anio*12 + +r.mes-1,province:t?.province||r.provincia,canton:t?.canton||r.canton,hour:/^\d\d:/.test(r.hora_infraccion)?r.hora_infraccion.slice(0,2):''});
     });
     first=raw.reduce((a,r)=>Math.min(a,r.m),Infinity);
@@ -70,6 +78,7 @@ function switches(id,options,value,callback){
     }
 }
 function optionsFor(k,values){
+    if(k==='ageBand') return fiveYears;
     if(k==='rango_edad') return ages;
     if(k==='dia_semana') return days;
     if(k==='hour') return [...hours,''];
@@ -219,6 +228,13 @@ function graph(id,names,series,{horizontal=false,line=false,stacked=false,pyrami
         pointRadius:names.length>36?0:3,pointHitRadius:8,borderWidth:line?2:0,maxBarThickness:32
     }));
     const numeric={beginAtZero:true,stacked,ticks:{precision,callback:n=>fmt(pyramid?Math.abs(n):n,precision)},grid:{color:'#e7edeb'}};
+    if(pyramid){
+        const peak=Math.max(1,...names.map((_,i)=>Math.max(-series[0][1][i],series[1][1][i]+series[2][1][i])));
+        const step=10**Math.max(0,Math.floor(Math.log10(peak))-1);
+        numeric.max=peak===1?1:Math.ceil(peak/(2*step))*2*step;
+        numeric.min=-numeric.max;
+        Object.assign(numeric.ticks,{count:peak===1?3:5,autoSkip:false,maxRotation:0,font:{size:10}});
+    }
     const category={stacked,grid:{display:false},ticks:{autoSkip:!horizontal,maxRotation:30,font:{size:11},
         callback:function(v){const s=this.getLabelForValue(v);return s.length>21?s.slice(0,19)+'…':s}}};
     charts[id]=new Chart($(id),{type:line?'line':'bar',data:{labels:names,datasets},options:{
@@ -270,13 +286,13 @@ function alerts(){
 function profile(){
     const specs={pyramid:'Edad por sexo',hour:'Hora del día',arma:'Armas',tipo_arma:'Tipos de arma',genero:'Género',sexo:'Sexo',dia_semana:'Día de la semana',tipo_muerte:'Tipo de muerte',area_hecho:'Área del hecho',lugar:'Lugar',presunta_motivacion:'Presunta motivación',nacionalidad:'Nacionalidad'};
     $('profiles').innerHTML=Object.entries(specs).map(([k,title])=>'<article><div class="row"><h2>'+title+'</h2><button data-png="'+k+'">↓ PNG</button></div><p id="note-'+k+'"></p><div class="plot"><canvas id="'+k+'"></canvas></div></article>').join('');
-    const bins=[...ages].reverse();
+    const bins=[...fiveYears.slice(0,-1).reverse(),'Sin dato'];
     const bySex=['HOMBRE','MUJER','DESCONOCIDO'].map((s,i)=>{
-        const c=count(current.filter(r=>r.sexo===s),'rango_edad');
+        const c=count(current.filter(r=>r.sexo===s),'ageBand');
         return [pretty(s),bins.map(v=>(c.get(v)||0)*(i===0?-1:1))];
     });
-    $('note-pyramid').textContent='Edad en años · Hombres a la izquierda, mujeres y sexo desconocido a la derecha.';
-    graph('pyramid',bins.map(v=>display('rango_edad',v)),bySex,{horizontal:true,stacked:true,pyramid:true});
+    $('note-pyramid').textContent='Grupos de 5 años · Hombres a la izquierda, mujeres y sexo desconocido a la derecha. Sin dato indica edad desconocida.';
+    graph('pyramid',bins,bySex,{horizontal:true,stacked:true,pyramid:true});
     for(const k of Object.keys(specs).slice(1)){
         const c=count(current,k);
         const keys=k==='hour'?hours:k==='dia_semana'?days:[...c.keys()].sort((a,b)=>c.get(b)-c.get(a)).slice(0,10);

@@ -39,6 +39,8 @@ article,#duo>div{min-width:0;background:white;border:1px solid var(--rule);borde
 .positive{color:#aa431d}.negative{color:var(--green)}
 .plot{position:relative;height:288px;margin-top:16px}
 .tall{height:460px}
+#profiles article:first-child .plot{height:560px}
+#profiles article:nth-child(2) .plot{height:560px}
 .item{padding:10px 0;border-bottom:1px solid #e8edea}
 .item i{display:block;height:4px;border-radius:3px;margin-top:6px;background:#128378}
 #alerts{max-height:295px;overflow:auto}
@@ -75,6 +77,7 @@ nav{gap:0;justify-content:space-between;margin:8px 0 14px}nav button{font-size:c
 article,#duo>div{padding:14px}#stats,#duo{gap:8px;font-size:13px}
 #stats strong,#duo strong{font-size:24px}small{font-size:12px}
 .plot{height:250px}.tall{height:440px}
+#profiles article:nth-child(2) .plot{height:250px}
 table{font-size:12px}td,th{padding:8px 2px}td small,th{font-size:11px}table td:nth-child(2){max-width:24vw}
 #compare .group{display:grid}#map{height:58vh}
 thead,tbody,table{display:block}
