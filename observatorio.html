@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Homicidios en Ecuador · Observatorio de Seguridad</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="observatorio.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+<script defer src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script defer src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script defer src="observatorio.js"></script>
+</head>
+<body>
+<header><div class="row wrap"><b>ECUADOR <i>/</i> OBSERVATORIO DE SEGURIDAD</b><a href="./">Versión original ↗</a></div></header>
+<main class="wrap">
+<div class="row hero"><div><h1>Homicidios en Ecuador</h1><p id="cut" role="status">Cargando los datos del Ministerio del Interior…</p></div>
+<div class="group"><button id="reset" disabled>Restablecer</button><button id="export" disabled>↓ Excel</button><button class="primary" id="filters" disabled>Filtros</button></div></div>
+<div id="ready" hidden>
+<div class="period row"><div class="group">
+<label>Desde <input type="month" id="from"></label><label>Hasta <input type="month" id="to"></label>
+</div><div class="group presets"><button data-range="year">Año en curso</button><button data-range="12">12 meses</button><button data-range="1">Último mes</button><button data-range="all">Histórico</button></div>
+</div>
+<div id="selection" aria-live="polite"></div>
+<nav aria-label="Análisis">
+<button data-page="home">Resumen</button><button data-page="profile">Víctimas<span> y hechos</span></button><button data-page="geo">Ranking</button><button data-page="compare">Comparar</button><button data-page="maps">Mapas</button>
+</nav>
+<div id="notice" role="status"></div>
+<div id="stats"></div>
+<section id="home">
+<div class="grid lead">
+<article><div class="row"><h2>Comparación mensual</h2><button data-png="monthly">↓ PNG</button></div>
+<p id="comparison"></p><div class="plot"><canvas id="monthly"></canvas></div><p id="monthInfo"></p></article>
+<article><div class="row"><h2>Primeros 5 cantones</h2><div class="switch" id="topMode"></div></div><p id="unit"></p><div id="leaders"></div>
+<button class="link" id="full">Ver ranking completo →</button></article>
+</div>
+<div class="grid lead">
+<article><div class="row"><h2>Tendencia de 12 meses</h2><button data-png="rolling">↓ PNG</button></div><p>Suma móvil de cada mes y los 11 anteriores, incluidos los meses previos al intervalo.</p><div class="plot"><canvas id="rolling"></canvas></div><p id="rollInfo"></p></article>
+<article><div class="row"><h2>Alertas de aumento</h2><select id="alertLevel" aria-label="Territorio de alertas"><option value="province">Provincias</option><option value="canton">Cantones</option></select></div>
+<p id="alertNote"></p><div id="alerts"></div></article></div>
+</section>
+<section id="profile" hidden><div class="grid" id="profiles"></div></section>
+<section id="geo" hidden>
+<article><div class="row"><h2>Ranking territorial</h2><div class="switch" id="level"></div></div>
+<div class="row toolbar"><input type="search" id="search" placeholder="Buscar territorio" aria-label="Buscar territorio"><div class="switch" id="rankMode"></div><button data-png="rankPlot">↓ PNG</button></div>
+<p id="rankNote"></p><div class="plot tall"><canvas id="rankPlot"></canvas></div>
+<p>Selecciona un encabezado para ordenar. El cambio compara casos con el mismo período del año anterior. La tasa es acumulada por 100.000 habitantes. En poblaciones pequeñas, pocos casos pueden producir tasas altas.</p>
+<div id="ranking"></div></article></section>
+<section id="compare" hidden>
+<article><div class="row"><h2>Comparación territorial</h2><div class="switch" id="compareLevel"></div></div>
+<div class="row toolbar"><div class="group"><label>A <select id="a"></select></label><label>B <select id="b"></select></label></div><div class="switch" id="compareMode"></div><button data-png="comparisonPlot">↓ PNG</button></div>
+<p>Se comparan dos territorios dentro de los filtros activos. Quita los filtros geográficos para elegir entre todos los territorios.</p>
+<div id="duo"></div><div class="plot"><canvas id="comparisonPlot"></canvas></div></article>
+</section>
+<section id="maps" hidden><article>
+<div class="row"><h2>Distribución territorial</h2><div class="switch" id="mapMode"></div></div>
+<div id="mapNote" role="status"></div><div class="row toolbar"><div id="legend"></div><div class="group"><button id="mainland">Continente</button><button id="islands">Galápagos</button></div></div>
+<div id="map"></div><p>Límites cantonales de 2024 (OCHA) para todos los años. Selecciona un cantón o punto para ver el detalle. El calor depende del nivel de zoom.</p>
+</article></section>
+<details id="method"><summary>Fuentes, metodología y límites de los datos</summary>
+<p>Los registros de <a href="https://www.datosabiertos.gob.ec/dataset/homicidios-intencionales">homicidios intencionales del Ministerio del Interior</a> pueden revisarse. La fecha corresponde al hecho. Los valores sin dato se conservan. Sexo y género son variables distintas en el archivo.</p>
+<p>Tasa acumulada = casos filtrados × 100.000 / población total del territorio. Para varios años se utiliza la población media ponderada por los meses incluidos. Los filtros demográficos y del hecho solo modifican el numerador. Compara intervalos de igual duración. Se usan las <a href="https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/">proyecciones del INEC, revisión 2024</a>. Las cifras provinciales y nacionales suman los cantones correspondientes.</p>
+<p>La variación compara el período completo con las mismas fechas un año antes. Los intervalos de más de 12 meses se solapan. Los avisos de aumento son descriptivos. El mapa de calor requiere coordenadas válidas. Las demás vistas incluyen también los casos sin coordenadas.</p>
+</details>
+</div></main>
+<footer class="wrap row"><span>Ministerio del Interior · INEC · Ecuador</span><a href="homicidios_clean.csv" download>Descargar CSV completo</a></footer>
+<dialog id="drawer"><form id="fields"><div class="row"><h2>Filtros de análisis</h2><button type="button" id="close">Cerrar ×</button></div><p>Puedes elegir varios valores por variable. Sin selección se incluyen todos.</p>
+<div id="facets"></div><div class="row actions"><button type="reset">Limpiar selección</button><button class="primary">Aplicar filtros</button></div></form></dialog>
+</body></html>
