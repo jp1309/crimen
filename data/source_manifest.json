@@ -2,37 +2,37 @@
   "dataset": {
     "api_url": "https://www.datosabiertos.gob.ec/api/3/action/package_show?id=homicidios-intencionales",
     "id": "0ec65ab4-e6ab-40ab-aab9-c91e912f9faf",
-    "metadata_modified": "2026-11-19T22:47:16.327476",
+    "metadata_modified": "2026-12-17T14:18:48.899871",
     "name": "homicidios-intencionales",
     "update_frequency": [
       "Mensual"
     ]
   },
-  "downloaded_at": "2026-11-22T22:57:43.386726+00:00",
+  "downloaded_at": "2026-12-18T13:21:15.440263+00:00",
   "resources": {
     "actual": {
       "download_url": "https://www.datosabiertos.gob.ec/dataset/0ec65ab4-e6ab-40ab-aab9-c91e912f9faf/resource/cb8f704e-2b27-4d7f-9431-d40c4e27fa48/download",
       "header_row": 1,
-      "last_modified": "2026-11-19T22:46:55.730288",
+      "last_modified": "2026-12-17T14:18:48.887774",
       "local_path": "data/raw/mdi_homicidios_intencionales_pm_actual.xlsx",
-      "official_name": "mdi_homicidios_intencionales_pm_2026 │enero_octubre.xlsx",
-      "official_url": "https://www.datosabiertos.gob.ec/dataset/0ec65ab4-e6ab-40ab-aab9-c91e912f9faf/resource/cb8f704e-2b27-4d7f-9431-d40c4e27fa48/download/mdi_homicidiosintencionales_pm_2026_enero_octubre.xlsx",
+      "official_name": "mdi_homicidios_intencionales_pm_2026 │enero_noviembre.xlsx",
+      "official_url": "https://www.datosabiertos.gob.ec/dataset/0ec65ab4-e6ab-40ab-aab9-c91e912f9faf/resource/cb8f704e-2b27-4d7f-9431-d40c4e27fa48/download/mdi_homicidiosintencionalse_pm_2026_enero_noviembre.xlsx",
       "resource_id": "cb8f704e-2b27-4d7f-9431-d40c4e27fa48",
-      "sha256": "51602798a558815c6454ac3f0133fc9a227cafa76b0161a487e041ce58b4e8c1",
+      "sha256": "ebfd6d5c450c9cb921672a573a67f0fa458972ba9ff0d4f18232b5c544718e74",
       "sheet": "1. Homicidios Intencionales",
-      "size": 3813722
+      "size": 1240546
     },
     "historico": {
       "download_url": "https://www.datosabiertos.gob.ec/dataset/0ec65ab4-e6ab-40ab-aab9-c91e912f9faf/resource/36b055c8-e10c-4e57-ba25-3046ca5ef15d/download",
       "header_row": 1,
-      "last_modified": "2026-10-20T15:40:50.060455",
+      "last_modified": "2026-12-17T14:17:16.457165",
       "local_path": "data/raw/mdi_homicidios_intencionales_pm_historico.xlsx",
       "official_name": "mdi_homicidios_intencionales_pm_2014-2025.xlsx",
       "official_url": "https://www.datosabiertos.gob.ec/dataset/0ec65ab4-e6ab-40ab-aab9-c91e912f9faf/resource/36b055c8-e10c-4e57-ba25-3046ca5ef15d/download/mdi_homicidiosintencionalse_pm_2014_2025.xlsx",
       "resource_id": "36b055c8-e10c-4e57-ba25-3046ca5ef15d",
-      "sha256": "c193f32698f0bfaec55f2bb0f63a9214f9bd4d7ba39f6341534b88f60fc54be0",
+      "sha256": "72020967a73e011649309e3b2f4472da5e2f2ca9aac5571977f075ca36745458",
       "sheet": "1. Homicidios Intencionales",
-      "size": 6458088
+      "size": 6552509
     }
   },
   "schema_version": 1
