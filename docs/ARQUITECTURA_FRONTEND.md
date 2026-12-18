@@ -92,6 +92,12 @@ El periodo predeterminado comienza en enero del año anterior y termina en el ú
 - `data/cantones.geojson` contiene los 221 límites de la capa local OCHA COD `ecu_adm_adm2_2024` en WGS84. Se extrajeron los códigos numéricos de ADM2_PCODE, ADM2_ES y ADM1_ES como code, name y province, respectivamente. Se aplicó una cuadrícula de 0,0004 grados y simplificación conjunta de 0,002 grados con Shapely para visualización. Los límites de 2024 se aplican a todos los años.
 - Si hay datos continentales, el encuadre inicial prioriza el continente. Los botones de región cambian el encuadre sin modificar los totales.
 
+### Tasa por 100 mil habitantes
+
+La vista cantonal divide los homicidios filtrados entre la población total del cantón y multiplica por 100.000. La tasa es acumulada para el período seleccionado, sin anualizar. Si el intervalo cruza años, se usa la media de las poblaciones anuales ponderada por los meses incluidos en cada año, hasta el último mes con datos nacionales. Los filtros por sexo y edad afectan solo al numerador. Una tasa para un mes no es comparable directamente con una anual.
+
+La [revisión 2024 del INEC](https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/) cubre 2010–2035. La tabla 3.3 aporta la fila Total de cada cantón y la columna Total de cada año. Para regenerar el archivo se ejecuta `py -3 -m scripts.extraer_poblacion ruta_al_excel` con el libro oficial. El resultado, `data/poblacion_cantonal.json`, guarda la URL, el SHA-256 del libro, el año inicial y una serie anual por código cantonal. El extractor compara los códigos con la cartografía y las sumas con los totales nacionales. Sin población válida se muestra «Sin tasa».
+
 La cobertura espacial no es homogénea en todos los años. Antes de comparar mapas históricos, ejecute `python -m scripts.verificar_coordenadas`.
 
 ## Dependencias externas

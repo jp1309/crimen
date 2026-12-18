@@ -257,14 +257,32 @@
                 </div>
                 <div id="canton-controls" hidden>
                     <div class="flex flex-wrap items-center gap-3 mt-3">
-                        <span class="text-slate-300">Homicidios por cantón</span>
+                        <fieldset class="flex flex-wrap gap-1 rounded-xl bg-slate-950 p-1" onchange="updateDashboard()">
+                            <legend class="sr-only">Indicador por cantón</legend>
+                            <label class="cursor-pointer">
+                                <input class="sr-only peer" type="radio" name="metric" value="count" checked>
+                                <span class="block rounded-lg px-3 py-2 peer-checked:bg-cyan-900 peer-checked:text-cyan-100 peer-focus-visible:ring">Homicidios</span>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input class="sr-only peer" id="canton-rate" type="radio" name="metric" value="rate">
+                                <span class="block rounded-lg px-3 py-2 peer-checked:bg-cyan-900 peer-checked:text-cyan-100 peer-focus-visible:ring">Tasa por 100 mil</span>
+                            </label>
+                        </fieldset>
+                        <button onclick="switchView('map')" class="rounded-lg px-3 py-2 bg-cyan-400/10 text-cyan-300 hover:bg-cyan-400/20">Ver mapa de calor →</button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-3 mt-3">
+                        <span id="legend-title" class="text-slate-300"></span>
                         <div id="canton-legend" class="flex flex-wrap gap-3"></div>
                         <div class="flex gap-3 text-cyan-300 md:ml-auto">
                             <button onclick="focusRegion(false)">Continente</button>
                             <button onclick="focusRegion(true)">Galápagos</button>
                         </div>
                     </div>
-                    <p class="mt-2 text-xs text-slate-400">Toca un cantón para consultar el total. Límites de 2024 (OCHA). Los colores indican cantidades, no tasas.</p>
+                    <p id="rate-note" hidden class="mt-2 text-sm text-slate-300">
+                        <span id="rate-period"></span> Los filtros de edad y sexo solo afectan al conteo.
+                        <a class="text-cyan-300 underline" href="https://www.ecuadorencifras.gob.ec/proyecciones-poblacionales/" target="_blank" rel="noopener">Población del INEC, revisión 2024</a>.
+                    </p>
+                    <p class="mt-2 text-xs text-slate-400">Toca un cantón para consultar el detalle. Límites de 2024 (OCHA).</p>
                 </div>
             </div>
             <div class="glass-card p-0 rounded-2xl overflow-hidden relative isolate h-[70vh] border border-white/10">

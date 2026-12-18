@@ -5,6 +5,7 @@ let mapInstance = null;
 let heatLayer = null;
 let cantonLayer = null;
 let cantonShapes = null;
+let populationSource = null;
 let mapRevision = 0;
 let currentView = 'timeline';
 let geoRankMode = 'province'; // province, canton
@@ -826,10 +827,15 @@ function mapStatus(message, warning = false) {
     status.className = warning ? 'text-amber-300 font-medium' : 'text-slate-100';
 }
 
-const bands = [
+const countBands = [
     [0, '0', '#e2e8f0'], [1, '1–4', '#fef3ae'], [5, '5–19', '#fdba74'],
     [20, '20–49', '#f97316'], [50, '50–99', '#dc2626'], [100, '100+', '#780035']
 ];
+const rateBands = [
+    [0, '0', '#e2e8f0'], [Number.MIN_VALUE, '>0 a <5', '#fef3ae'], [5, '5 a <10', '#fdba74'],
+    [10, '10 a <25', '#f97316'], [25, '25 a <50', '#dc2626'], [50, '50+', '#780035']
+];
+const formatRate = value => value.toLocaleString('es-EC', {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const formatCount = n => n.toLocaleString('es-EC');
 const inIslands = code => Math.floor(code / 100) === 20;
 
@@ -842,29 +848,71 @@ function focusRegion(islands) {
     if (bounds.isValid()) mapInstance.fitBounds(bounds, {padding: [12, 12], animate: false});
 }
 
-async function loadCantons() {
-    const response = await fetch('data/cantones.geojson');
-    if (!response.ok) throw new Error('Cartografía HTTP ' + response.status);
+async function loadMapData(file) {
+    const response = await fetch('data/' + file);
+    if (!response.ok) throw new Error(file + ' HTTP ' + response.status);
     return response.json();
 }
 
-function drawCantons(shapes, data) {
+// Each included month contributes equally to the mean population, including months with zero cases.
+function populationForPeriod(source) {
+    const read = id => Number(document.getElementById('filter-' + id).value);
+    const start = read('year-from') * 12 + read('month-from') - 1;
+    const latest = rawData.reduce((max, row) => Math.max(max, row.anio * 12 + row.mes - 1), 0);
+    const end = Math.min(latest, read('year-to') * 12 + read('month-to') - 1);
+    const weights = new Map();
+    for (let month = start; month <= end; month++) {
+        const year = Math.floor(month / 12);
+        weights.set(year, (weights.get(year) || 0) + 1);
+    }
+    const date = m => `${String(m % 12 + 1).padStart(2, '0')}/${Math.floor(m / 12)}`;
+    const period = start === end ? date(start) : date(start) + ' – ' + date(end);
+    const basis = weights.size > 1 ? 'población media ponderada por meses' : 'población total del cantón';
+    document.getElementById('rate-period').textContent = weights.size
+        ? `Tasa acumulada de ${period}, sin anualizar. Se divide el conteo por la ${basis} y se multiplica por 100.000.`
+        : 'No hay datos publicados para este período.';
+    return code => {
+        let sum = 0;
+        for (const [year, months] of weights) {
+            const residents = source.population[code]?.[year - source.firstYear];
+            if (!(residents > 0)) return null;
+            sum += months * residents;
+        }
+        return weights.size ? sum / (end - start + 1) : null;
+    };
+}
+
+function drawCantons(shapes, data, population) {
     const counts = getCounts(data, 'codigo_canton');
+    const residents = population && populationForPeriod(population);
+    const bands = population ? rateBands : countBands;
+    const metrics = new Map();
+    let unavailable = false;
+    for (const {properties: {code}} of shapes.features) {
+        const total = counts[code] || 0;
+        const base = residents?.(code);
+        const value = !population ? total : base ? total * 100000 / base : null;
+        if (value === null) unavailable = true;
+        metrics.set(code, {total, base, value});
+    }
     let represented = 0;
     const activeBounds = L.latLngBounds();
     const islandsOnly = data.length && data.every(row => inIslands(row.codigo_canton));
     cantonLayer = L.geoJSON(shapes, {
         style: feature => {
-            const total = counts[feature.properties.code] || 0;
-            const color = bands.filter(([min]) => total >= min).pop()[2];
+            const {value} = metrics.get(feature.properties.code);
+            const color = value === null ? '#64748b' : bands.filter(([min]) => value >= min).pop()[2];
             return { color: '#475569', weight: 0.8, fillColor: color, fillOpacity: 0.85 };
         },
         onEachFeature(feature, layer) {
             const { code, name, province } = feature.properties;
-            const total = counts[code] || 0;
+            const {total, base, value} = metrics.get(code);
             represented += total;
             if (total && inIslands(code) === islandsOnly) activeBounds.extend(layer.getBounds());
-            const label = `<strong>${name} · ${province}</strong><br>${formatCount(total)} ${total === 1 ? 'homicidio' : 'homicidios'}`;
+            let label = `<strong>${name} · ${province}</strong><br>${formatCount(total)} ${total === 1 ? 'homicidio' : 'homicidios'}`;
+            if (population) label += base
+                ? `<br>Población: ${formatCount(Math.round(base))}<br><strong>${formatRate(value)} por 100.000 hab.</strong>`
+                : '<br>Tasa no disponible';
             layer.bindTooltip(label, {sticky: true}).bindPopup(label);
             layer.on('mouseover', () => layer.setStyle({weight: 2, color: '#0f172a'}));
             layer.on('mouseout', () => cantonLayer.resetStyle(layer));
@@ -877,7 +925,10 @@ function drawCantons(shapes, data) {
     const summary = `${formatCount(represented)} de ${formatCount(data.length)} registros por cantón. Incluye casos sin coordenadas.`;
     mapStatus(!data.length ? 'Sin registros para estos filtros.' :
         missing ? summary + ` ${missing} sin correspondencia cartográfica.` : summary, !!missing);
-    document.getElementById('canton-legend').innerHTML = bands.map(([,label,color]) =>
+    document.getElementById('rate-note').hidden = !population;
+    document.getElementById('legend-title').textContent = population ? 'Homicidios por 100.000 hab.' : 'Homicidios por cantón';
+    const legend = unavailable ? [...bands, [null, 'Sin tasa', '#64748b']] : bands;
+    document.getElementById('canton-legend').innerHTML = legend.map(([,label,color]) =>
         `<span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm" style="background:${color}"></i>${label}</span>`
     ).join('');
     document.getElementById('canton-controls').hidden = false;
@@ -907,16 +958,27 @@ async function renderMap(data) {
     const shortcut = document.getElementById('show-cantons');
     shortcut.hidden = true;
     if (currentView === 'cantones') {
-        mapStatus('Cargando límites cantonales…');
-        if (!cantonShapes) cantonShapes = loadCantons().catch(error => {
+        const rate = document.getElementById('canton-rate').checked;
+        mapStatus(rate ? 'Cargando tasas cantonales…' : 'Cargando límites cantonales…');
+        if (!cantonShapes) cantonShapes = loadMapData('cantones.geojson').catch(error => {
             cantonShapes = null;
             throw error;
         });
+        if (rate && !populationSource) populationSource = loadMapData('poblacion_cantonal.json').catch(error => {
+            populationSource = null;
+            throw error;
+        });
         try {
-            const shapes = await cantonShapes;
-            if (revision === mapRevision && currentView === 'cantones') drawCantons(shapes, data);
+            const [shapes, population] = await Promise.all([cantonShapes, rate ? populationSource : null]);
+            if (revision === mapRevision && currentView === 'cantones') drawCantons(shapes, data, population);
         } catch (error) {
-            if (revision === mapRevision && currentView === 'cantones') throw error;
+            if (revision !== mapRevision || currentView !== 'cantones') return;
+            if (!rate || !cantonShapes) throw error;
+            document.querySelector('input[name="metric"][value="count"]').checked = true;
+            const shapes = await cantonShapes;
+            if (revision !== mapRevision || currentView !== 'cantones') return;
+            drawCantons(shapes, data, null);
+            mapStatus('No se pudo calcular la tasa. Se muestran los conteos. Vuelve a seleccionar la tasa para reintentar.', true);
         }
         return;
     }
