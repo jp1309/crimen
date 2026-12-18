@@ -52,7 +52,7 @@ Una falla de carga se muestra como alerta y deja el detalle técnico en la conso
 | `chartInstances` | Instancias activas de Chart.js para destruirlas antes de redibujar |
 | `mapInstance` | Mapa Leaflet reutilizado entre filtros |
 | `heatLayer` | Capa de calor activa |
-| `currentView` | Vista activa: `timeline`, `ranking` o `map` |
+| `currentView` | Vista activa: `timeline`, `ranking`, `map` o `cantones` |
 | `geoRankMode` | Nivel del ranking territorial: provincia o cantón |
 
 El estado no se persiste en URL ni almacenamiento local; recargar la página restablece los filtros.
@@ -77,7 +77,7 @@ El periodo predeterminado comienza en enero del año anterior y termina en el ú
 |---|---|---|
 | Evolución | `renderTimeline`, `renderWeaponStats`, `renderHourDistribution` | Serie temporal, distribución por arma y distribución horaria |
 | Rankings | `renderDemographics`, `renderGeoRanking` | Pirámide/demografía y ranking provincial o cantonal |
-| Mapa | `renderMap` | Mapa base, calor, marcadores y detalles emergentes |
+| Mapas | `renderMap`, `drawCantons` | Calor y marcadores o recuentos cantonales |
 
 `updateDashboard()` actualiza el total filtrado y solo ejecuta las funciones de la vista visible. Los gráficos anteriores se destruyen mediante `destroyChart()` para evitar instancias duplicadas.
 
@@ -87,8 +87,10 @@ El periodo predeterminado comienza en enero del año anterior y termina en el ú
 - Cartografía base: teselas estándar de OpenStreetMap, sin clave API.
 - Densidad: `leaflet-heat`.
 - Detalle: un marcador circular por registro con coordenadas utilizables.
-- Los registros con coordenadas vacías o `0, 0` no aparecen en el mapa.
-- Cuando el conjunto filtrado tiene menos de 5.000 filas, el mapa ajusta automáticamente sus límites.
+- El mapa de calor informa la proporción de registros filtrados con coordenadas válidas. Excluye pares incompletos, fuera de rango o iguales a `0, 0`. Ajusta los límites para menos de 5.000 filas.
+- Al alternar entre mapas se mantienen los filtros. La vista cantonal cuenta por `codigo_canton` incluso sin coordenadas. Informa los registros sin correspondencia y usa intervalos fijos de conteos absolutos.
+- `data/cantones.geojson` contiene los 221 límites de la capa local OCHA COD `ecu_adm_adm2_2024` en WGS84. Se extrajeron los códigos numéricos de ADM2_PCODE, ADM2_ES y ADM1_ES como code, name y province, respectivamente. Se aplicó una cuadrícula de 0,0004 grados y simplificación conjunta de 0,002 grados con Shapely para visualización. Los límites de 2024 se aplican a todos los años.
+- Si hay datos continentales, el encuadre inicial prioriza el continente. Los botones de región cambian el encuadre sin modificar los totales.
 
 La cobertura espacial no es homogénea en todos los años. Antes de comparar mapas históricos, ejecute `python -m scripts.verificar_coordenadas`.
 

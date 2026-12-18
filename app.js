@@ -3,7 +3,10 @@ let rawData = [];
 let chartInstances = {};
 let mapInstance = null;
 let heatLayer = null;
-let currentView = 'timeline'; // timeline, ranking, map
+let cantonLayer = null;
+let cantonShapes = null;
+let mapRevision = 0;
+let currentView = 'timeline';
 let geoRankMode = 'province'; // province, canton
 
 // Configuration
@@ -36,18 +39,23 @@ async function initDashboard() {
     } catch (e) { console.error(e); }
 }
 
+function isMap(view) {
+    return view === 'map' || view === 'cantones';
+}
+
 function switchView(viewId) {
+    const enteringMap = isMap(viewId) && !isMap(currentView);
     currentView = viewId;
 
     // UI Updates
     document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
-    document.getElementById(`view-${viewId}`).classList.remove('hidden');
+    document.getElementById(isMap(viewId) ? 'view-map' : `view-${viewId}`).classList.remove('hidden');
 
     document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active-tab'));
     document.getElementById(`btn-${viewId}`).classList.add('active-tab');
 
     // Context-Aware Filter Adjustments for map: limit to most recent year
-    if (viewId === 'map') {
+    if (enteringMap && rawData.length) {
         const maxYear = Math.max(...rawData.map(d => d.anio).filter(y => y));
         const maxDataMonth = Math.max(...rawData.filter(d => d.anio === maxYear).map(d => d.mes).filter(m => m));
         document.getElementById('filter-year-from').value = maxYear;
@@ -248,8 +256,11 @@ function updateDashboard() {
         try { renderDemographics(data); } catch (e) { console.error("Error rendering Demographics:", e); }
         try { renderGeoRanking(data); } catch (e) { console.error("Error rendering GeoRanking:", e); }
     }
-    else if (currentView === 'map') {
-        try { renderMap(data); } catch (e) { console.error("Error rendering Map:", e); }
+    else if (isMap(currentView)) {
+        renderMap(data).catch(e => {
+            console.error("Error rendering Map:", e);
+            mapStatus('No se pudo cargar el mapa. Vuelve a seleccionar la vista para reintentar.', true);
+        });
     }
 }
 
@@ -809,7 +820,71 @@ function renderGeoRanking(data) {
 // --------------------------------------------------------
 // Map View
 // --------------------------------------------------------
-function renderMap(data) {
+function mapStatus(message, warning = false) {
+    const status = document.getElementById('map-status');
+    status.textContent = message;
+    status.className = warning ? 'text-amber-300 font-medium' : 'text-slate-100';
+}
+
+const bands = [
+    [0, '0', '#e2e8f0'], [1, '1–4', '#fef3ae'], [5, '5–19', '#fdba74'],
+    [20, '20–49', '#f97316'], [50, '50–99', '#dc2626'], [100, '100+', '#780035']
+];
+const formatCount = n => n.toLocaleString('es-EC');
+const inIslands = code => Math.floor(code / 100) === 20;
+
+function focusRegion(islands) {
+    if (!cantonLayer) return;
+    const bounds = L.latLngBounds();
+    cantonLayer.eachLayer(layer => {
+        if (inIslands(layer.feature.properties.code) === islands) bounds.extend(layer.getBounds());
+    });
+    if (bounds.isValid()) mapInstance.fitBounds(bounds, {padding: [12, 12], animate: false});
+}
+
+async function loadCantons() {
+    const response = await fetch('data/cantones.geojson');
+    if (!response.ok) throw new Error('Cartografía HTTP ' + response.status);
+    return response.json();
+}
+
+function drawCantons(shapes, data) {
+    const counts = getCounts(data, 'codigo_canton');
+    let represented = 0;
+    const activeBounds = L.latLngBounds();
+    const islandsOnly = data.length && data.every(row => inIslands(row.codigo_canton));
+    cantonLayer = L.geoJSON(shapes, {
+        style: feature => {
+            const total = counts[feature.properties.code] || 0;
+            const color = bands.filter(([min]) => total >= min).pop()[2];
+            return { color: '#475569', weight: 0.8, fillColor: color, fillOpacity: 0.85 };
+        },
+        onEachFeature(feature, layer) {
+            const { code, name, province } = feature.properties;
+            const total = counts[code] || 0;
+            represented += total;
+            if (total && inIslands(code) === islandsOnly) activeBounds.extend(layer.getBounds());
+            const label = `<strong>${name} · ${province}</strong><br>${formatCount(total)} ${total === 1 ? 'homicidio' : 'homicidios'}`;
+            layer.bindTooltip(label, {sticky: true}).bindPopup(label);
+            layer.on('mouseover', () => layer.setStyle({weight: 2, color: '#0f172a'}));
+            layer.on('mouseout', () => cantonLayer.resetStyle(layer));
+        }
+    }).addTo(mapInstance);
+    if (activeBounds.isValid()) {
+        mapInstance.fitBounds(activeBounds, {padding: [16, 16], maxZoom: 11, animate: false});
+    } else focusRegion(false);
+    const missing = data.length - represented;
+    const summary = `${formatCount(represented)} de ${formatCount(data.length)} registros por cantón. Incluye casos sin coordenadas.`;
+    mapStatus(!data.length ? 'Sin registros para estos filtros.' :
+        missing ? summary + ` ${missing} sin correspondencia cartográfica.` : summary, !!missing);
+    document.getElementById('canton-legend').innerHTML = bands.map(([,label,color]) =>
+        `<span class="flex items-center gap-1"><i class="w-3 h-3 rounded-sm" style="background:${color}"></i>${label}</span>`
+    ).join('');
+    document.getElementById('canton-controls').hidden = false;
+}
+
+async function renderMap(data) {
+    const revision = ++mapRevision;
     if (!mapInstance) {
         mapInstance = L.map('map', { zoomControl: false }).setView([-1.8312, -78.1834], 6);
         // The standard OpenStreetMap tiles do not require an API key. CARTO
@@ -822,13 +897,41 @@ function renderMap(data) {
         L.control.zoom({ position: 'bottomright' }).addTo(mapInstance);
     }
 
-    // Hybrid: Heatmap + Individual Markers
-    const points = data
-        .filter(d => d.coordenada_y && d.coordenada_x && !isNaN(d.coordenada_y));
+    mapInstance.invalidateSize();
+    mapInstance.closePopup();
+    for (const layer of [heatLayer, window.markersLayer, cantonLayer]) {
+        if (layer) mapInstance.removeLayer(layer);
+    }
+    heatLayer = window.markersLayer = cantonLayer = null;
+    document.getElementById('canton-controls').hidden = true;
+    const shortcut = document.getElementById('show-cantons');
+    shortcut.hidden = true;
+    if (currentView === 'cantones') {
+        mapStatus('Cargando límites cantonales…');
+        if (!cantonShapes) cantonShapes = loadCantons().catch(error => {
+            cantonShapes = null;
+            throw error;
+        });
+        try {
+            const shapes = await cantonShapes;
+            if (revision === mapRevision && currentView === 'cantones') drawCantons(shapes, data);
+        } catch (error) {
+            if (revision === mapRevision && currentView === 'cantones') throw error;
+        }
+        return;
+    }
 
-    // Remove old layers if exist
-    if (heatLayer) mapInstance.removeLayer(heatLayer);
-    if (window.markersLayer) mapInstance.removeLayer(window.markersLayer);
+    const points = data.filter(({coordenada_y: y, coordenada_x: x}) =>
+        Number.isFinite(y) && Number.isFinite(x) && (x !== 0 || y !== 0) &&
+        Math.abs(y) <= 90 && Math.abs(x) <= 180);
+    const missing = data.length - points.length;
+    const coverage = (points.length / (data.length || 1)).toLocaleString('es-EC',
+        {style: 'percent', minimumFractionDigits: 1});
+    const summary = `${formatCount(points.length)} de ${formatCount(data.length)} registros con coordenadas (${coverage}).`;
+    shortcut.hidden = !missing;
+    mapStatus(!data.length ? 'Sin registros para estos filtros.' : missing
+        ? `⚠ Cobertura parcial · ${summary} El mapa excluye ${formatCount(missing)} sin ubicación válida.`
+        : summary, !!missing);
 
     if (points.length > 0) {
         // 1. HEATMAP LAYER (for concentration/density)
@@ -885,14 +988,14 @@ function renderMap(data) {
         window.markersLayer.addTo(mapInstance);
 
         // Auto fit bounds if filtered
-        if (data.length < 5000 && data.length > 0) {
+        if (data.length < 5000) {
             const lats = points.map(p => p.coordenada_y);
             const lngs = points.map(p => p.coordenada_x);
             mapInstance.fitBounds([
                 [Math.min(...lats), Math.min(...lngs)],
                 [Math.max(...lats), Math.max(...lngs)]
-            ]);
-        }
+            ], {maxZoom: 13, animate: false});
+        } else mapInstance.setView([-1.8312, -78.1834], 6, {animate: false});
     }
 }
 

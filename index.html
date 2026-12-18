@@ -76,6 +76,13 @@
                 </svg>
                 Mapa de Calor
             </button>
+            <button onclick="switchView('cantones')" id="btn-cantones"
+                class="view-btn px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 border border-white/10 hover:bg-slate-700 transition flex items-center gap-2">
+                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5m-9 5v10"/>
+                </svg>
+                Mapa por Cantones
+            </button>
         </div>
 
         <!-- Global Filters (Sticky) -->
@@ -242,7 +249,25 @@
 
         <!-- VIEW 3: MAP -->
         <section id="view-map" class="view-section hidden animate-fade-in-up">
-            <div class="glass-card p-0 rounded-2xl overflow-hidden relative h-[80vh] border-2 border-red-500/20">
+            <div class="glass-card p-4 rounded-xl mb-3 text-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <p id="map-status" role="status"></p>
+                    <button id="show-cantons" hidden onclick="switchView('cantones')"
+                        class="rounded-lg px-3 py-2 bg-cyan-400/10 text-cyan-300 hover:bg-cyan-400/20">Ver por cantones →</button>
+                </div>
+                <div id="canton-controls" hidden>
+                    <div class="flex flex-wrap items-center gap-3 mt-3">
+                        <span class="text-slate-300">Homicidios por cantón</span>
+                        <div id="canton-legend" class="flex flex-wrap gap-3"></div>
+                        <div class="flex gap-3 text-cyan-300 md:ml-auto">
+                            <button onclick="focusRegion(false)">Continente</button>
+                            <button onclick="focusRegion(true)">Galápagos</button>
+                        </div>
+                    </div>
+                    <p class="mt-2 text-xs text-slate-400">Toca un cantón para consultar el total. Límites de 2024 (OCHA). Los colores indican cantidades, no tasas.</p>
+                </div>
+            </div>
+            <div class="glass-card p-0 rounded-2xl overflow-hidden relative isolate h-[70vh] border border-white/10">
                 <div id="map" class="w-full h-full bg-slate-900"></div>
             </div>
         </section>
